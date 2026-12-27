@@ -5,7 +5,7 @@
   <!-- Параметры проекта -->
   <groupId>namespace.stedd</groupId>
   <artifactId>mifare</artifactId>
-  <version>1.0</version>
+  <version>1.1</version>
   <packaging>jar</packaging>
   <name>cipkarta</name>
   <description>Библиотека по управлению RFID-картами</description>
@@ -70,7 +70,7 @@
     <dependency>
       <groupId>com.github.namespaceStedd</groupId>
       <artifactId>veno</artifactId>
-      <version>1.7</version>
+      <version>1.8.39</version>
     </dependency>
     <!-- Железная Библиотека -->
     <dependency>

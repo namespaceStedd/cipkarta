@@ -1,8 +1,7 @@
 package namespace.stedd.mifare.iso14443.a;
 
+import namespace.stedd.data.type.ExoNumber;
 import namespace.stedd.mifare.MifareCmd;
-
-import static namespace.stedd.mifare.MifareCmd.AnswerType.*;
 
 /**
  * Перечисление команд по управлению картами типа A стандарта ISO 14443.
@@ -13,33 +12,33 @@ public enum Iso14443ACommand implements MifareCmd {
     /**
      * Перевод активной карты типа A в состояние Halt.
      */
-    HaltA(1, NOT_DYNAMIC, StaticLength, (byte) 0x1d),
+    HaltA(0x1d, 1),
 
     /**
      * Активировать режим T=CL:
      * получение доступных скоростей и установка скорости работы с картой.
      */
-    ISO14443A4Activate(3, DynamicDataInfo.of(2, 2), DynamicLength, (byte) 0x2b),
+    ISO14443A4Activate(0x2b, 3, DataInfo.ofDynamic(2, 2)),
 
     /**
      * Вход в режим T=CL и чтение информации ATS из карты.
      */
-    ISO14443A4RATS(3, DynamicDataInfo.of(2, 2), DynamicLength, (byte) 0x35),
+    ISO14443A4RATS(0x35, 3, DataInfo.ofDynamic(2, 2)),
 
     /**
      * Установка протокола и параметров работы с картой по протоколу T=CL.
      */
-    ISO14443A4PPS(1, NOT_DYNAMIC, StaticLength, (byte) 0x36),
+    ISO14443A4PPS(0x36, 1),
 
     /**
      * Активация карты типа A, находящейся в состоянии Idle.
      */
-    ActivateIdleA(5, DynamicDataInfo.of(5, 1), DynamicLength, (byte) 0x43),
+    ActivateIdleA(0x43, 5, DataInfo.ofDynamic(5, 1)),
 
     /**
      * Активация карты типа A, находящейся в состоянии Halt.
      */
-    ActivateWakeupA(4, NOT_DYNAMIC, StaticLength, (byte) 0x44),
+    ActivateWakeupA(0x44, 4),
 
     ;
 
@@ -49,33 +48,38 @@ public enum Iso14443ACommand implements MifareCmd {
     private final byte[] address;
 
     /**
-     * Тип ответа.
-     */
-    private final AnswerType type;
-
-    /**
      * Получаемое количество байт полезной нагрузки.
      */
     private final int responseDataLength;
 
     /**
-     * Информация о динамических данных.
+     * Информация о данных ответа.
      */
-    private final DynamicDataInfo dynamicDataInfo;
+    private final DataInfo dataInfo;
 
     /**
      * Создание команды по управлению картами типа A стандарта ISO 14443.
      * @author Namespace Stedd
-     * @param responseDataLength получаемое количество байт полезной нагрузки
-     * @param dynamicDataInfo информация о динамических данных
-     * @param type тип ответа
      * @param address адрес регистра команды
+     * @param responseDataLength получаемое количество байт полезной нагрузки
      */
-    Iso14443ACommand(int responseDataLength, DynamicDataInfo dynamicDataInfo, AnswerType type, byte... address) {
-        this.address = address;
-        this.type = type;
+    Iso14443ACommand(int address, int responseDataLength) {
+        this.address = ExoNumber.toByteArray(address, true);
         this.responseDataLength = responseDataLength;
-        this.dynamicDataInfo = dynamicDataInfo;
+        this.dataInfo = DataInfo.ofStatic();
+    }
+
+    /**
+     * Создание команды по управлению картами типа A стандарта ISO 14443.
+     * @author Namespace Stedd
+     * @param address адрес регистра команды
+     * @param responseDataLength получаемое количество байт полезной нагрузки
+     * @param dataInfo данных ответа
+     */
+    Iso14443ACommand(int address, int responseDataLength, DataInfo dataInfo) {
+        this.address = ExoNumber.toByteArray(address, true);
+        this.responseDataLength = responseDataLength;
+        this.dataInfo = dataInfo;
     }
 
     /**
@@ -85,7 +89,7 @@ public enum Iso14443ACommand implements MifareCmd {
      */
     @Override
     public AnswerType getAnswerType() {
-        return this.type;
+        return this.dataInfo.getType();
     }
 
     /**
@@ -109,24 +113,13 @@ public enum Iso14443ACommand implements MifareCmd {
     }
 
     /**
-     * Получение информации о динамических данных.
+     * Получение информации о данных ответа.
      * @author Namespace Stedd
-     * @return информация о динамических данных
+     * @return информация о данных ответа
      */
     @Override
-    public DynamicDataInfo getDynamicDataInfo() {
-        return this.dynamicDataInfo;
-    }
-
-    /**
-     * Проверка корректности пришедшего ответа.
-     * @author Namespace Stedd
-     * @param response пришедший ответ
-     * @return корректность пришедшего ответа
-     */
-    @Override
-    public boolean isAnswerCorrect(byte... response) {
-        return MifareCmd.isAnswerCorrect(this, response);
+    public DataInfo getDataInfo() {
+        return this.dataInfo;
     }
 
 }

@@ -1,10 +1,10 @@
 package namespace.stedd.mifare;
 
 import namespace.stedd.data.type.ExoByte;
+import namespace.stedd.data.type.ExoCollection;
+import namespace.stedd.mifare.type.SamAnswer;
 
 import java.util.Arrays;
-
-import static namespace.stedd.mifare.RfidAnswer.MI_OK;
 
 /**
  * Система команд.
@@ -19,8 +19,9 @@ public abstract class CmdSystem {
 
     /**
      * Создание системы команд.
-     * @author Namespace Stedd
+     *
      * @param reader считыватель Mifare.
+     * @author Namespace Stedd
      */
     protected CmdSystem(MifareReader reader) {
         this.reader = reader;
@@ -34,9 +35,7 @@ public abstract class CmdSystem {
      * @return корректность пришедшего ответа
      */
     protected static boolean isAnswerCorrect(MifareCmd cmd, byte... response) {
-        int cmdAddressLength = cmd.getAddress().length;
-        return response.length == cmdAddressLength + cmd.getResponseDataLength() &&
-                response[cmdAddressLength] == MI_OK.getCode();
+        return cmd.isAnswerCorrect(response);
     }
 
     /**
@@ -118,11 +117,62 @@ public abstract class CmdSystem {
         int cmdAddressLength = cmd.getAddress().length,
                 correctResponseLength = cmdAddressLength + cmd.getResponseDataLength(),
                 startDataIndex = cmdAddressLength + 1;
-        MifareCmd.DynamicDataInfo dynamicDataInfo = cmd.getDynamicDataInfo();
+        MifareCmd.DataInfo dataInfo = cmd.getDataInfo();
         // Получение полезной нагрузки ответа
-        return cmd.isAnswerCorrect(response) && dynamicDataInfo.actual ?
-                Arrays.copyOfRange(response, dynamicDataInfo.ordinal + dynamicDataInfo.lengthOfDataLength, response.length) :
+        return cmd.isAnswerCorrect(response) && dataInfo.actual ?
+                Arrays.copyOfRange(response, dataInfo.startDynamicDataOrdinal + dataInfo.lengthOfDynamicDataLength, response.length) :
                 new byte[correctResponseLength - startDataIndex];
+    }
+
+    /**
+     * Выполнение команды с использованием SAM-модуля.
+     * @author Namespace Stedd
+     * @param cmd исполняемая команда
+     * @param data дополнительные данные команды
+     * @return ответ при работе с SAM-модулем
+     */
+    protected SamAnswer getSamData(MifareCmd cmd, byte... data) {
+        return this.getSamData(cmd, false, data);
+    }
+
+    /**
+     * Выполнение команды с использованием SAM-модуля.
+     * @author Namespace Stedd
+     * @param cmd исполняемая команда
+     * @param codeChecking необходимость проверки кода ответа для получения дополнительных SW-байт
+     * @param data дополнительные данные команды
+     * @return ответ при работе с SAM-модулем
+     */
+    protected SamAnswer getSamData(MifareCmd cmd, boolean codeChecking, byte... data) {
+        // Формирование и отправка запроса, получение ответа
+        byte[] request = ExoByte.mergeByteArrays(
+                cmd.getAddress(),
+                data
+        );
+        // OLDTODO: byte[] response = request;
+        byte[] response = this.reader.receiveResponse(request);
+        // Определение параметров ответа
+        // noinspection UnnecessaryLocalVariable
+        int cmdAddressLength = cmd.getAddress().length,
+                correctResponseLength = cmdAddressLength + cmd.getResponseDataLength(),
+                startDataIndex = cmdAddressLength;
+        MifareCmd.DataInfo dataInfo = cmd.getDataInfo();
+        // Проверка корректности ответа
+        boolean answerIsCorrect = MifareCmd.isAnswerCorrect(cmd, response);   // && dataInfo.isActual();
+        // Копия полезных данных
+        byte[] usefulData = //answerIsCorrect ?
+                Arrays.copyOfRange(response, startDataIndex, response.length)/* :
+                new byte[correctResponseLength - startDataIndex]*/;
+        if (usefulData.length < 1) {
+            usefulData = ExoCollection.leadToLength(1, usefulData);
+        }
+        // Проверка связности ошибки с SW
+        boolean swError = usefulData[0] == RfidAnswer.UEM_SAM_APDU_ERR.getCode();
+        if (!answerIsCorrect && !swError) {
+            usefulData[0] = RfidAnswer.UEM_UNKNOWN_ERROR.getCode();
+        }
+        // Возвращение ответа в зависимости от корректности
+        return SamAnswer.of(usefulData, codeChecking && !swError);
     }
 
 }

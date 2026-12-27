@@ -1,8 +1,7 @@
 package namespace.stedd.mifare.iso14443.b;
 
+import namespace.stedd.data.type.ExoNumber;
 import namespace.stedd.mifare.MifareCmd;
-
-import static namespace.stedd.mifare.MifareCmd.AnswerType.*;
 
 /**
  * Перечисление команд по управлению картами типа B стандарта ISO 14443.
@@ -13,22 +12,22 @@ public enum Iso14443BCommand implements MifareCmd {
     /**
      * Установка параметров протокола в данном сеансе связи с картой типа В.
      */
-    AttribB(2, DynamicDataInfo.of(2, 1), DynamicLength, (byte) 0x54),
+    AttribB(0x54, 2, DataInfo.ofDynamic(2, 1)),
 
     /**
      * Перевод активной карты типа B в состояние Halt.
      */
-    HaltB(1, NOT_DYNAMIC, StaticLength, (byte) 0x55),
+    HaltB(0x55, 1),
 
     /**
      * Активация карт типа B, находящихся в состоянии Idle.
      */
-    ActivateIdleB(1, DynamicDataInfo.of(2, 11, false), DynamicLength, (byte) 0x56),
+    ActivateIdleB(0x56, 1, DataInfo.ofDynamic(2, 11, false)),
 
     /**
      * Активация карт типа B, находящихся в состоянии Halt.
      */
-    ActivateWakeupB(1, DynamicDataInfo.of(2, 11, false), DynamicLength, (byte) 0x57),
+    ActivateWakeupB(0x57, 1, DataInfo.ofDynamic(2, 11, false)),
 
     ;
 
@@ -38,33 +37,38 @@ public enum Iso14443BCommand implements MifareCmd {
     private final byte[] address;
 
     /**
-     * Тип ответа.
-     */
-    private final AnswerType type;
-
-    /**
      * Получаемое количество байт полезной нагрузки.
      */
     private final int responseDataLength;
 
     /**
-     * Информация о динамических данных.
+     * Информация о данных ответа.
      */
-    private final DynamicDataInfo dynamicDataInfo;
+    private final DataInfo dataInfo;
 
     /**
      * Создание команды по управлению картами типа B стандарта ISO 14443.
      * @author Namespace Stedd
-     * @param responseDataLength получаемое количество байт полезной нагрузки
-     * @param dynamicDataInfo информация о динамических данных
-     * @param type тип ответа
      * @param address адрес регистра команды
+     * @param responseDataLength получаемое количество байт полезной нагрузки
      */
-    Iso14443BCommand(int responseDataLength, DynamicDataInfo dynamicDataInfo, AnswerType type, byte... address) {
-        this.address = address;
-        this.type = type;
+    Iso14443BCommand(int address, int responseDataLength) {
+        this.address = ExoNumber.toByteArray(address, true);
         this.responseDataLength = responseDataLength;
-        this.dynamicDataInfo = dynamicDataInfo;
+        this.dataInfo = DataInfo.ofStatic();
+    }
+
+    /**
+     * Создание команды по управлению картами типа B стандарта ISO 14443.
+     * @author Namespace Stedd
+     * @param address адрес регистра команды
+     * @param responseDataLength получаемое количество байт полезной нагрузки
+     * @param dataInfo данных ответа
+     */
+    Iso14443BCommand(int address, int responseDataLength, DataInfo dataInfo) {
+        this.address = ExoNumber.toByteArray(address, true);
+        this.responseDataLength = responseDataLength;
+        this.dataInfo = dataInfo;
     }
 
     /**
@@ -74,7 +78,7 @@ public enum Iso14443BCommand implements MifareCmd {
      */
     @Override
     public AnswerType getAnswerType() {
-        return this.type;
+        return this.dataInfo.getType();
     }
 
     /**
@@ -98,24 +102,13 @@ public enum Iso14443BCommand implements MifareCmd {
     }
 
     /**
-     * Получение информации о динамических данных.
+     * Получение информации о данных ответа.
      * @author Namespace Stedd
-     * @return информация о динамических данных
+     * @return информация о данных ответа
      */
     @Override
-    public DynamicDataInfo getDynamicDataInfo() {
-        return this.dynamicDataInfo;
-    }
-
-    /**
-     * Проверка корректности пришедшего ответа.
-     * @author Namespace Stedd
-     * @param response пришедший ответ
-     * @return корректность пришедшего ответа
-     */
-    @Override
-    public boolean isAnswerCorrect(byte... response) {
-        return MifareCmd.isAnswerCorrect(this, response);
+    public DataInfo getDataInfo() {
+        return this.dataInfo;
     }
 
 }

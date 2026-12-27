@@ -1,8 +1,7 @@
 package namespace.stedd.mifare.iso15693;
 
+import namespace.stedd.data.type.ExoNumber;
 import namespace.stedd.mifare.MifareCmd;
-
-import static namespace.stedd.mifare.MifareCmd.AnswerType.*;
 
 /**
  * Перечисление команд по управлению метками стандарта ISO 15693.
@@ -13,17 +12,17 @@ public enum Iso15693Command implements MifareCmd {
     /**
      * Инвентаризация меток 15693.
      */
-    FindAllTags15693(3, DynamicDataInfo.of(2, 2), DynamicLength, (byte) 0x30),
+    FindAllTags15693(0x30, 3, DataInfo.ofDynamic(2, 2)),
 
     /**
      * Единичная инвентаризация меток.
      */
-    Inventory15693(3, DynamicDataInfo.of(2, 2), DynamicLength, (byte) 0x31),
+    Inventory15693(0x31, 3, DataInfo.ofDynamic(2, 2)),
 
     /**
      * Перевод метки 15693 в состояние QUIET.
      */
-    StayQuiet15693(1, NOT_DYNAMIC, StaticLength, (byte) 0x32),
+    StayQuiet15693(0x32, 1),
 
     ;
 
@@ -33,33 +32,38 @@ public enum Iso15693Command implements MifareCmd {
     private final byte[] address;
 
     /**
-     * Тип ответа.
-     */
-    private final AnswerType type;
-
-    /**
      * Получаемое количество байт полезной нагрузки.
      */
     private final int responseDataLength;
 
     /**
-     * Информация о динамических данных.
+     * Информация о данных ответа.
      */
-    private final DynamicDataInfo dynamicDataInfo;
+    private final DataInfo dataInfo;
 
     /**
-     * Создание команды по управлению картами типа A стандарта ISO 14443.
+     * Создание команды по управлению метками стандарта ISO 15693.
      * @author Namespace Stedd
-     * @param responseDataLength получаемое количество байт полезной нагрузки
-     * @param dynamicDataInfo информация о динамических данных
-     * @param type тип ответа
      * @param address адрес регистра команды
+     * @param responseDataLength получаемое количество байт полезной нагрузки
      */
-    Iso15693Command(int responseDataLength, DynamicDataInfo dynamicDataInfo, AnswerType type, byte... address) {
-        this.address = address;
-        this.type = type;
+    Iso15693Command(int address, int responseDataLength) {
+        this.address = ExoNumber.toByteArray(address, true);
         this.responseDataLength = responseDataLength;
-        this.dynamicDataInfo = dynamicDataInfo;
+        this.dataInfo = DataInfo.ofStatic();
+    }
+
+    /**
+     * Создание команды по управлению метками стандарта ISO 15693.
+     * @author Namespace Stedd
+     * @param address адрес регистра команды
+     * @param responseDataLength получаемое количество байт полезной нагрузки
+     * @param dataInfo данных ответа
+     */
+    Iso15693Command(int address, int responseDataLength, DataInfo dataInfo) {
+        this.address = ExoNumber.toByteArray(address, true);
+        this.responseDataLength = responseDataLength;
+        this.dataInfo = dataInfo;
     }
 
     /**
@@ -69,7 +73,7 @@ public enum Iso15693Command implements MifareCmd {
      */
     @Override
     public AnswerType getAnswerType() {
-        return this.type;
+        return this.dataInfo.getType();
     }
 
     /**
@@ -93,24 +97,13 @@ public enum Iso15693Command implements MifareCmd {
     }
 
     /**
-     * Получение информации о динамических данных.
+     * Получение информации о данных ответа.
      * @author Namespace Stedd
-     * @return информация о динамических данных
+     * @return информация о данных ответа
      */
     @Override
-    public DynamicDataInfo getDynamicDataInfo() {
-        return this.dynamicDataInfo;
-    }
-
-    /**
-     * Проверка корректности пришедшего ответа.
-     * @author Namespace Stedd
-     * @param response пришедший ответ
-     * @return корректность пришедшего ответа
-     */
-    @Override
-    public boolean isAnswerCorrect(byte... response) {
-        return MifareCmd.isAnswerCorrect(this, response);
+    public DataInfo getDataInfo() {
+        return this.dataInfo;
     }
 
 }

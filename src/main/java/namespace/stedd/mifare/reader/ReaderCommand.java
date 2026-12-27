@@ -1,9 +1,8 @@
 package namespace.stedd.mifare.reader;
 
 import namespace.stedd.data.adapter.Notify;
+import namespace.stedd.data.type.ExoNumber;
 import namespace.stedd.mifare.MifareCmd;
-
-import static namespace.stedd.mifare.MifareCmd.AnswerType.*;
 
 /**
  * Перечисление команд по управлению считывателем.
@@ -14,22 +13,22 @@ public enum ReaderCommand implements MifareCmd {
     /**
      * Выключение микросхемы-считывателя.
      */
-    MfrcOff(1, NOT_DYNAMIC, StaticLength, (byte) 0x04),
+    MfrcOff(0x04, 1),
 
     /**
      * Подача звукового сигнала.
      */
-    Sound(1, NOT_DYNAMIC, StaticLength, (byte) 0x05),
+    Sound(0x05, 1),
 
     /**
      * Управление светодиодом.
      */
-    Led(1, NOT_DYNAMIC, StaticLength, (byte) 0x07),
+    Led(0x07, 1),
 
     /**
      * Выдача состояния считывателя.
      */
-    GetState(3, NOT_DYNAMIC, StaticLength, (byte) 0x0e),
+    GetState(0x0e, 3),
 
     /**
      * Изменение скорости обмена по COM-порту.
@@ -44,7 +43,7 @@ public enum ReaderCommand implements MifareCmd {
      * TODO: 69 ?
      */
     @Notify("Данная команда используется только для интерфейсов RS232 и RS485.")
-    UARTBaudrate(1, NOT_DYNAMIC, StaticLength, (byte) 0x0f),
+    UARTBaudrate(0x0f, 1),
 
     /**
      * Инициализация микросхемы-считывателя.
@@ -54,7 +53,7 @@ public enum ReaderCommand implements MifareCmd {
      * команда 0x10 (если ответ отличен от нуля, команду необходимо повторить,
      * иначе дальнейшая работа со считывателем невозможна).
      */
-    MfrcOn(1, NOT_DYNAMIC, StaticLength, (byte) 0x10),
+    MfrcOn(0x10, 1),
 
     /**
      * Сброс/выключение электромагнитного поля (RF).
@@ -62,12 +61,12 @@ public enum ReaderCommand implements MifareCmd {
      * RF выключается, а затем, если Time period отличен от нуля, выжидается пауза
      * размером (Time period) мс, после чего RF включается снова.
      */
-    MfrcRfOffOn(1, NOT_DYNAMIC, StaticLength, (byte) 0x20),
+    MfrcRfOffOn(0x20, 1),
 
     /**
      * Выдача серийного номера микросхемы-считывателя.
      */
-    GetMfrcSerialNumber(5, NOT_DYNAMIC, StaticLength, (byte) 0x22),
+    GetMfrcSerialNumber(0x22, 5),
 
     /**
      * Управление выходными линиями.
@@ -84,33 +83,33 @@ public enum ReaderCommand implements MifareCmd {
      * <br> При питании от USB ограничение на общее потребление тока считывателем 300 мА.
      * <br> На контакт Out+ при полной нагрузке считывателя остается не более 150 мА.
      */
-    Switches(1, NOT_DYNAMIC, StaticLength, (byte) 0x37),
+    Switches(0x37, 1),
 
     /**
      * Обмен в режиме T=CL.
      */
-    ISO144434Exchange(3, DynamicDataInfo.of(2, 2), DynamicLength, (byte) 0x47),
+    ISO144434Exchange(0x47, 3, DataInfo.ofDynamic(2, 2)),
 
     /**
      * Переключение режима электромагнитного поля (RF).
      */
-    MfrcSetRfMode(1, NOT_DYNAMIC, StaticLength, (byte) 0x51),
+    MfrcSetRfMode(0x51, 1),
 
     /**
      * Выдача версии считывателя.
      */
-    GetMfrcVersion(7, NOT_DYNAMIC, StaticLength, (byte) 0x64),
+    GetMfrcVersion(0x64, 7),
 
     /**
      * Работа с конфигурацией считывателя.
      * // TODO: LODL User Case
      */
-    ReaderConfig(1, DynamicDataInfo.of(2, 0, false), DynamicLength, (byte) 0x68),
+    ReaderConfig(0x68, 1, DataInfo.ofDynamic(2, 0, false)),
 
     /**
      * Проверка заполнения блока flash-памяти считывателя.
      */
-    CheckFlashValueFilled(1, NOT_DYNAMIC, StaticLength, (byte) 0x6e),
+    CheckFlashValueFilled(0x6e, 1),
 
     /**
      * (Сброс) аутентификация считывателя.
@@ -120,29 +119,29 @@ public enum ReaderCommand implements MifareCmd {
      * <br>
      // TODO: It's too long time to programming this, let's try letter...
      */
-    CryptoAuthenticateReader(1, DynamicDataInfo.of(1, 0, false), DynamicLength, (byte) 0x6f),
+    CryptoAuthenticateReader(0x6f, 1, DataInfo.ofDynamic(1, 0, false)),
 
     /**
      * Очистка flash-памяти с ключами.
      */
-    EraseFlash(1, NOT_DYNAMIC, StaticLength, (byte) 0x70),
+    EraseFlash(0x70, 1),
 
     /**
      * Комплексная активация карт ISO 14443-A и ISO 14443-B из состояния IDLE.
      * // TODO: Multiple LODL Logic?
      */
-    ISO14443ActivateEx(1, DynamicDataInfo.of(0, 0, false), DynamicLength, (byte) 0x75),
+    ISO14443ActivateEx(0x75, 1, DataInfo.ofDynamic(0, 0, false)),
 
     /**
      * Запись адреса устройства.
      */
     @Notify("Данная команда используется только для интерфейса RS485.")
-    WriteDeviceAddress(1, NOT_DYNAMIC, StaticLength, (byte) 0x77),
+    WriteDeviceAddress(0x77, 1),
 
     /**
      * Запись во flash-память блока с ключом.
      */
-    WriteFlashValue(1, NOT_DYNAMIC, StaticLength, (byte) 0x79),
+    WriteFlashValue(0x79, 1),
 
     /**
      * Чтение адреса устройства.
@@ -153,17 +152,17 @@ public enum ReaderCommand implements MifareCmd {
      * <br>
      */
     @Notify("Данная команда используется только для интерфейса RS485.")
-    ReadDeviceAddress(2, NOT_DYNAMIC, StaticLength, (byte) 0x7a),
+    ReadDeviceAddress(0x7a, 2),
 
     /**
      * Выдача уникального идентификатора считывателя.
      */
-    GetReaderID(17, NOT_DYNAMIC, StaticLength, (byte) 0x58, (byte) 0x58),
+    GetReaderID(0x5858, 17),
 
     /**
      * Перезагрузка считывателя.
      */
-    ReaderRestart(1, NOT_DYNAMIC, StaticLength, (byte) 0x58, (byte) 0x77),
+    ReaderRestart(0x5877, 1),
 
     ;
 
@@ -173,33 +172,38 @@ public enum ReaderCommand implements MifareCmd {
     private final byte[] address;
 
     /**
-     * Тип ответа.
-     */
-    private final AnswerType type;
-
-    /**
      * Получаемое количество байт полезной нагрузки.
      */
     private final int responseDataLength;
 
     /**
-     * Информация о динамических данных.
+     * Информация о данных ответа.
      */
-    private final DynamicDataInfo dynamicDataInfo;
+    private final DataInfo dataInfo;
 
     /**
      * Создание команды по управлению считывателем.
      * @author Namespace Stedd
-     * @param type тип ответа
-     * @param dynamicDataInfo информация о динамических данных
-     * @param responseDataLength получаемое количество байт полезной нагрузки
      * @param address адрес регистра команды
+     * @param responseDataLength получаемое количество байт полезной нагрузки
      */
-    ReaderCommand(int responseDataLength, DynamicDataInfo dynamicDataInfo, AnswerType type, byte... address) {
-        this.address = address;
-        this.type = type;
+    ReaderCommand(int address, int responseDataLength) {
+        this.address = ExoNumber.toByteArray(address, true);
         this.responseDataLength = responseDataLength;
-        this.dynamicDataInfo = dynamicDataInfo;
+        this.dataInfo = DataInfo.ofStatic();
+    }
+
+    /**
+     * Создание команды по управлению считывателем.
+     * @author Namespace Stedd
+     * @param address адрес регистра команды
+     * @param responseDataLength получаемое количество байт полезной нагрузки
+     * @param dataInfo данных ответа
+     */
+    ReaderCommand(int address, int responseDataLength, DataInfo dataInfo) {
+        this.address = ExoNumber.toByteArray(address, true);
+        this.responseDataLength = responseDataLength;
+        this.dataInfo = dataInfo;
     }
 
     /**
@@ -209,7 +213,7 @@ public enum ReaderCommand implements MifareCmd {
      */
     @Override
     public AnswerType getAnswerType() {
-        return this.type;
+        return this.dataInfo.getType();
     }
 
     /**
@@ -233,24 +237,13 @@ public enum ReaderCommand implements MifareCmd {
     }
 
     /**
-     * Получение информации о динамических данных.
+     * Получение информации о данных ответа.
      * @author Namespace Stedd
-     * @return информация о динамических данных
+     * @return информация о данных ответа
      */
     @Override
-    public DynamicDataInfo getDynamicDataInfo() {
-        return this.dynamicDataInfo;
-    }
-
-    /**
-     * Проверка корректности пришедшего ответа.
-     * @author Namespace Stedd
-     * @param response пришедший ответ
-     * @return корректность пришедшего ответа
-     */
-    @Override
-    public boolean isAnswerCorrect(byte... response) {
-        return MifareCmd.isAnswerCorrect(this, response);
+    public DataInfo getDataInfo() {
+        return this.dataInfo;
     }
 
 }
